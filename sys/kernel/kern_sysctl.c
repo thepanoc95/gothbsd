@@ -193,7 +193,7 @@ kern_sysctl(int *name, u_int namelen, void *oldp, size_t *oldlenp, void *newp, s
     case KERN_OSTYPE:
     case KERN_OSRELEASE:
         /* code is cheaper than D space */
-        bsd[0]='2';bsd[1]='.';bsd[2]='1';bsd[3]='1';bsd[4]='B';
+        bsd[0]='G';bsd[1]='o';bsd[2]='t';bsd[3]='h';bsd[4]='B';
         bsd[5]='S';bsd[6]='D';bsd[7]='\0';
         return (sysctl_rdstring(oldp, oldlenp, newp, bsd));
     case KERN_OSREV:
