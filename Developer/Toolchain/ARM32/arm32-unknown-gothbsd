@@ -13,26 +13,22 @@ CC=$(which clang)
 TARGET_FLAGS=("-target" "arm-none-eabihf" "--specs=../gothbsd.specs")
 BOARD_FLAGS=()
 
-if [ ! command -v clang 2>&1 /dev/null ]; then
-	echo "--> found LLVM C Compiler!"
-	echo "--> Checking for target support:"
-	echo "		arm-none-eabihf"
-	if clang -target arm-none-eabihf -c -x c /dev/null -o /dev/null >/dev/null 2>&1; then
-		echo "[DONE] Target arm-none-eabihf is supported."
-	else
-		echo "[ERR] No ARM32 support is present. Halting."
-		exit 1
-	fi
+if ! command -v clang >/dev/null 2>&1; then
+	echo "[ERR] No ARM32 clang compiler found. Halting."
+	exit 1
+fi
+
+if ! clang -target arm-none-eabi -c -x c /dev/null -o /dev/null >/dev/null 2>&1; then
+	echo "[ERR] No ARM32 target support in clang. Halting."
+	exit 1
 fi
 
 case "$1" in
+	cc)
+		exec "$CC" "${TARGET_FLAGS[@]}" "${BOARD_FLAGS[@]}" "${@:2}"
+		;;
 	*)
 		echo "huh??"
 		exit 1
 		;;
-	cc)
-		exec "$CC" "${TARGET_FLAGS[@]}" "${BOARD_FLAGS[@]}" "$@"
-		;;
 esac
-
-

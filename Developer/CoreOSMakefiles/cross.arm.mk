@@ -1,17 +1,15 @@
 DESTDIR		= /usr/local/gothbsd
 MACHINE		= arm
 
-CC		= clang -m32
-
+CC		= clang -target arm-none-eabi -mcpu=cortex-m0plus -mthumb
 AS		= $(CC) -x assembler-with-cpp
-LD		= ld
-AR		= ar
-RANLIB		= ranlib
+LD		= ld.lld -m armelf
+AR		= llvm-ar
+RANLIB		= llvm-ranlib
 YACC            = byacc
 LEX             = flex
-SIZE		= size
-#OBJDUMP		= objdump
-OBJDUMP		= sync --
+SIZE		= llvm-size
+OBJDUMP		= llvm-objdump
 INSTALL		= install -m 644
 INSTALLDIR	= install -m 755 -d
 TAGSFILE	= tags
@@ -23,14 +21,4 @@ CFLAGS		= -O -DCROSS
 LDFLAGS		=
 LIBS		=
 
-# Add system include path
-ifeq (/usr/include/x86_64-linux-gnu,$(wildcard /usr/include/x86_64-linux-gnu))
-    CFLAGS      += -I/usr/include/x86_64-linux-gnu
-else
-ifeq (/usr/include/i386-linux-gnu,$(wildcard /usr/include/i386-linux-gnu))
-    CFLAGS      += -I/usr/include/i386-linux-gnu
-else
-    CFLAGS      += -I/usr/include
-endif
-endif
 CFLAGS		+= -I$(TOPSRC)/include

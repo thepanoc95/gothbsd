@@ -44,6 +44,10 @@ all: tools
 kernel: $(CONFIG) tools
 		$(MAKE) -C sys/pic32 all
 
+.PHONY: kernel-arm
+kernel-arm: $(CONFIG) tools
+		$(MAKE) -C sys/rp2/pico_w all
+
 .PHONY: tools
 
 tools:
@@ -68,7 +72,7 @@ $(CONFIG):
 
 clean:
 		rm -f *~
-		for dir in tools lib src sys/pic32; do $(MAKE) -C $$dir -k clean; done
+		for dir in tools lib src sys/pic32 sys/rp2/pico_w; do $(MAKE) -C $$dir -k clean; done
 
 cleanall:       clean
 		$(MAKE) -C lib clean

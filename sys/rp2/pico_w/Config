@@ -1,0 +1,34 @@
+architecture    "rp2"
+cpu             "RP2040"
+board           "RASPBERRY_PI_PICO_W"
+
+ldscript        "pico_w/bootloader.ld"
+
+timezone        8 dst
+maxusers        2
+
+options         "HZ=100"
+options         "CPU_KHZ=133000"
+options         "BUS_KHZ=133000"
+options         "BUS_DIV=1"
+options         "EXEC_AOUT"
+options         "EXEC_ELF"
+options         "EXEC_SCRIPT"
+options         "UCB_METER"
+options         "NPROC=10"
+options         "NBUF=10"
+options         "NFILE=24"
+options         "NINODE=24"
+options         "NMOUNT=2"
+options         "SMAPSIZ=NPROC"
+options         "HALTREBOOT"
+options         "CONS_MAJOR=UART_MAJOR"
+options         "CONS_MINOR=0"
+options         "UART_BAUD=115200"
+
+config          unix    root on sd0a
+                        swap on sd0b
+                        dumps on sd0b
+
+service         pty     4
+service         log

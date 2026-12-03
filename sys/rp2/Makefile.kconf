@@ -1,0 +1,86 @@
+#
+# Makefile for RetroBSD, arm (Cortex-M0+) target
+#
+include ../../../clang-config.mk
+
+AS              = $(LLVMBIN)clang -target arm-none-eabi -mcpu=cortex-m0plus -mthumb ${DEBUG}
+CC              = $(LLVMBIN)clang -target arm-none-eabi -mcpu=cortex-m0plus -mthumb \
+                  ${DEBUG} -nostdinc -fno-builtin -Werror -Wall
+CPP             = $(LLVMBIN)clang-cpp
+LD              = $(LLD) -m armelf
+LDFLAGS         = -nostdlib -T ../${LDSCRIPT}
+SIZE            = $(LLVMBIN)llvm-size
+OBJCOPY         = $(LLVMBIN)llvm-objcopy
+OBJDUMP         = $(LLVMBIN)llvm-objdump
+NM              = $(LLVMBIN)llvm-nm
+
+S               = ../..
+
+DEPFLAGS	= -MT $@ -MP -MD -MF .deps/$*.dep
+DEFS            = -I. ${PARAM} -DKERNEL $(DEPFLAGS)
+CFLAGS          = -O ${DEFS}
+
+COMPILE_C       = ${CC} -c ${CFLAGS} $<
+COMPILE_S       = ${CC} -c ${DEFS} $<
+
+%OBJS
+
+%CFILES
+
+SYSTEM_OBJ      = startup.o ${OBJS} ioconf.o
+ifeq (devcfg.c,$(wildcard devcfg.c))
+    SYSTEM_OBJ  += devcfg.o
+endif
+SYSTEM_DEP      = Makefile ioconf.c | machine sys .deps
+SYSTEM_LD_HEAD  = sh ../newvers.sh > vers.c; ${CC} $(CFLAGS) -c vers.c; rm -f $@
+SYSTEM_LD       = -@echo ${LD} ${LDFLAGS} '$${SYSTEM_OBJ}' vers.o -o $@; \
+                  ${LD} ${LDFLAGS} ${SYSTEM_OBJ} vers.o -o $@
+SYSTEM_LD_TAIL  = ${SIZE} $@; \
+                  $(OBJCOPY) -O ihex $@ $(basename $@).hex; \
+                  $(OBJCOPY) -O binary $@ $(basename $@).bin; \
+                  $(OBJDUMP) -d -S $@ > $(basename $@).dis; \
+                  $(NM) -n $@ > $(basename $@).nm
+
+%LOAD
+
+clean:
+	rm -rf *.elf *.o *.nm *.dis *.bin
+
+clean-all: clean
+	rm -f *.h *.hex ioconf.c swap*.c vers.c machine sys .deps
+
+.PHONY: reconfig
+
+reconfig: ioconf.c
+
+ioconf.c: Config ../../../tools/kconfig/kconfig | sys machine
+	../../../tools/kconfig/kconfig Config
+	$(MAKE) clean
+	rm -f *.hex
+
+swapunix.c: ioconf.c
+	@:
+
+load:   unix.elf
+	echo "load via picotool"
+
+machine:
+	ln -s .. $@
+
+sys:
+	ln -s ../../include $@
+
+.deps:
+	mkdir .deps
+
+startup.o: ../startup.S ${SYSTEM_DEP}
+	${COMPILE_S}
+
+ioconf.o: ioconf.c  ${SYSTEM_DEP}
+	${COMPILE_C}
+
+devcfg.o: devcfg.c ${SYSTEM_DEP}
+
+%RULES
+
+-include .deps/*.dep
