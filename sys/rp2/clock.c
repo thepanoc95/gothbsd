@@ -1,13 +1,44 @@
+/*
+ * SysTick machine clock for ARM Cortex-M0+ (RP2040).
+ *
+ * SysTick is the 24-bit ARM core timer, clocked from the processor
+ * clock.  At 125 MHz and HZ=100 the reload value is 1,250,000, which
+ * fits comfortably in 24 bits.
+ */
 #include <sys/param.h>
+#include <sys/user.h>
+#include <sys/resource.h>
+#include <sys/proc.h>
 #include <sys/systm.h>
-#include <sys/callout.h>
+#include <machine/io.h>
+#include <machine/usb_uart.h>
 
-void clkstart(void)
+#define SYST_CSR_ENABLE     (1u << 0)
+#define SYST_CSR_TICKINT    (1u << 1)
+#define SYST_CSR_CLKSOURCE  (1u << 2)
+
+/*
+ * Start the periodic clock interrupt.
+ */
+void
+clkstart(void)
 {
-    /* RP2040 SysTick timer setup placeholder. */
+    SYST_CSR = 0;
+    SYST_RVR = CPU_KHZ * 1000 / HZ - 1;
+    SYST_CVR = 0;
+    SYST_CSR = SYST_CSR_ENABLE | SYST_CSR_TICKINT | SYST_CSR_CLKSOURCE;
 }
 
-void hardclock(void)
+/*
+ * SysTick exception.  Hardware has already stacked the caller-saved
+ * registers, so a plain AAPCS function is sufficient here.
+ */
+void
+SysTick_Handler(void)
 {
-    /* called by timer ISR */
+    hardclock(0, 0);
+
+#ifdef UARTUSB_ENABLED
+    usb_uart_task();
+#endif
 }

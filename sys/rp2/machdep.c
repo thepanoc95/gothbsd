@@ -20,6 +20,7 @@
 #include <sys/kconfig.h>
 #include <sys/tty.h>
 #include <machine/uart.h>
+#include <machine/usb_uart.h>
 
 int     hz = HZ;
 int     usechz = (1000000L + HZ - 1) / HZ;
@@ -73,17 +74,16 @@ daddr_t dumplo = (daddr_t) 1024;
 void
 startup()
 {
-    extern unsigned __data_start;
-    /* Zero bss already done in startup.S; copy data done there too. */
-
-    /* Early console init. */
+    /* Early console init (BSS/data already handled in startup.S). */
 #if CONS_MAJOR == UART_MAJOR
     uartinit(CONS_MINOR);
+#elif CONS_MAJOR == UARTUSB_MAJOR
+    usb_uart_init();
 #endif
     printf("RetroBSD/ARM (RP2040) booting...\n");
 
-    /* Get total RAM size (RP2040: 264 KB). */
-    physmem = DATA_SIZE / (USIZE * sizeof(int)); /* approximate */
+    /* RP2040 SRAM size in bytes. */
+    physmem = DATA_SIZE;
 
     boothowto = 0;
 }
@@ -149,9 +149,10 @@ boot(dev_t dev, int howto)
 void
 udelay(u_int usec)
 {
-    /* Crude busy-wait; assumes ~125 MHz core clock. */
-    volatile unsigned n = usec * 40;
-    while (n--) ;
+    /* Rough busy-wait; about four cycles per loop at 125 MHz. */
+    volatile unsigned n = usec * (CPU_KHZ / 4000 + 1);
+    while (n--)
+        ;
 }
 
 void led_control(int mask, int on)

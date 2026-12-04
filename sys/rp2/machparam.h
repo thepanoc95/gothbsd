@@ -82,15 +82,15 @@
 
 /* ARM Cortex-M0+ interrupt control via PRIMASK */
 static inline int m0_intr_disable(void) { int x; __asm volatile("mrs %0, primask" : "=r"(x)); __asm volatile("cpsid i"); return x; }
-static inline void m0_intr_enable(void) { __asm volatile("cpsie i"); }
+static inline int m0_intr_enable(void) { __asm volatile("cpsie i"); return 0; }
 static inline void m0_intr_restore(int x) { __asm volatile("msr primask, %0" :: "r"(x)); }
 
 #define splbio()        m0_intr_disable()
 #define spltty()        m0_intr_disable()
 #define splclock()      m0_intr_disable()
 #define splhigh()       m0_intr_disable()
-#define splnet()        m0_intr_enable()
-#define splsoftclock()  m0_intr_enable()
+#define splnet()        m0_intr_disable()
+#define splsoftclock()  m0_intr_disable()
 #define spl0()          m0_intr_enable()
 #define splx(s)         m0_intr_restore(s)
 

@@ -62,6 +62,6 @@ rp2/exception.c                 standard
 rp2/machdep.c                   standard
 rp2/mem.c                       standard
 rp2/signal.c                    standard
-rp2/swap.c                      standard
 rp2/sysctl.c                    standard
 rp2/uart.c                      optional uart
+rp2/usb_uart.c                  optional uartusb

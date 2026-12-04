@@ -14,8 +14,8 @@ maxusers        2
 
 # Standard system options
 options         "HZ=100"                    # Rate of clock interrupt
-options         "CPU_KHZ=133000"            # RP2040 core clock
-options         "BUS_KHZ=133000"            # Peripheral bus clock
+options         "CPU_KHZ=125000"            # RP2040 core clock
+options         "BUS_KHZ=125000"            # Peripheral bus clock
 options         "BUS_DIV=1"                 # Bus clock divisor 1/2/4/8
 options         "EXEC_AOUT"                 # Run a.out binaries
 options         "EXEC_ELF"                  # Run ELF binaries

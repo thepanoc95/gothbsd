@@ -8,8 +8,8 @@ timezone        8 dst
 maxusers        2
 
 options         "HZ=100"
-options         "CPU_KHZ=133000"
-options         "BUS_KHZ=133000"
+options         "CPU_KHZ=125000"
+options         "BUS_KHZ=125000"
 options         "BUS_DIV=1"
 options         "EXEC_AOUT"
 options         "EXEC_ELF"
@@ -25,6 +25,11 @@ options         "HALTREBOOT"
 options         "CONS_MAJOR=UART_MAJOR"
 options         "CONS_MINOR=0"
 options         "UART_BAUD=115200"
+
+# Virtual UART on USB (requires TinyUSB, see sys/rp2/README.usb).
+# Uncomment to use the CDC-ACM port as the console instead of UART0.
+#device          uartusb
+#options         "CONS_MAJOR=UARTUSB_MAJOR"
 
 config          unix    root on sd0a
                         swap on sd0b

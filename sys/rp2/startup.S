@@ -1,14 +1,13 @@
 /*
  * Startup code for ARM Cortex-M0+ (RP2040 / Raspberry Pi Pico W).
  *
- * Provides the initial vector table, reset handler (copy .data, zero .bss,
- * call main), and default exception handlers.
+ * Vector table, reset handler (copy .data, zero .bss, call main) and
+ * weak default exception handlers.
  */
 .syntax unified
 .cpu cortex-m0plus
 .thumb
 
-/* Provided by linker script */
 .extern _sidata
 .extern _sdata
 .extern _edata
@@ -21,8 +20,8 @@
 /* Vector table                                                        */
 /* ------------------------------------------------------------------ */
 .section .isr_vector, "a", %progbits
+.align 2
 .type g_pfnVectors, %object
-.size g_pfnVectors, .-g_pfnVectors
 
 g_pfnVectors:
     .word _estack                    /* Initial stack pointer          */
@@ -41,96 +40,68 @@ g_pfnVectors:
     .word 0                          /* Reserved                      */
     .word PendSV_Handler             /* PendSV handler                */
     .word SysTick_Handler            /* SysTick handler               */
-    /* External interrupts (RP2040 has 32 IRQs) */
+    /* External interrupts (RP2040 has 26 IRQs, pad to 32). */
     .rept 32
     .word Default_Handler
     .endr
+.size g_pfnVectors, .-g_pfnVectors
 
 /* ------------------------------------------------------------------ */
 /* Reset handler                                                      */
 /* ------------------------------------------------------------------ */
-.section .text.Reset_Handler
+.section .text.Reset_Handler, "ax", %progbits
 .weak Reset_Handler
 .type Reset_Handler, %function
 .thumb_func
 Reset_Handler:
-    /* Set up stack pointer (already loaded by hardware, but be safe) */
     ldr r0, =_estack
     mov sp, r0
 
-    /* Copy .data from flash to SRAM */
+    /* Copy .data from flash to SRAM. */
     ldr r0, =_sdata
     ldr r1, =_edata
     ldr r2, =_sidata
-    movs r3, #0
-    b loop_copy_data_test
+    b 1f
+0:
+    ldr r3, [r2]
+    str r3, [r0]
+    adds r0, r0, #4
+    adds r2, r2, #4
+1:
+    cmp r0, r1
+    bcc 0b
 
-loop_copy_data:
-    ldr r4, [r2, r3]
-    str r4, [r0, r3]
-    adds r3, r3, #4
-
-loop_copy_data_test:
-    adds r4, r0, r3
-    cmp r4, r1
-    bcc loop_copy_data
-
-    /* Zero .bss */
+    /* Zero .bss. */
     ldr r0, =_sbss
     ldr r1, =_ebss
-    movs r2, #0
-    b loop_zero_bss_test
-
-loop_zero_bss:
-    str r2, [r0]
+    movs r3, #0
+    b 1f
+0:
+    str r3, [r0]
     adds r0, r0, #4
-
-loop_zero_bss_test:
+1:
     cmp r0, r1
-    bcc loop_zero_bss
+    bcc 0b
 
-    /* Call main() */
     bl main
 
-    /* If main returns, loop forever */
 hang:
     b hang
 
 /* ------------------------------------------------------------------ */
 /* Default exception handlers (weak, overridable)                      */
 /* ------------------------------------------------------------------ */
+.macro weak_handler name
 .thumb_func
-.weak NMI_Handler
-.type NMI_Handler, %function
-NMI_Handler:
+.weak \name
+.type \name, %function
+\name:
     b .
+.endm
 
-.thumb_func
-.weak HardFault_Handler
-.type HardFault_Handler, %function
-HardFault_Handler:
-    b .
-
-.thumb_func
-.weak SVC_Handler
-.type SVC_Handler, %function
-SVC_Handler:
-    b .
-
-.thumb_func
-.weak PendSV_Handler
-.type PendSV_Handler, %function
-PendSV_Handler:
-    b .
-
-.thumb_func
-.weak SysTick_Handler
-.type SysTick_Handler, %function
-SysTick_Handler:
-    b .
-
-.thumb_func
-.weak Default_Handler
-.type Default_Handler, %function
-Default_Handler:
-    b .
+weak_handler NMI_Handler
+weak_handler HardFault_Handler
+weak_handler SVC_Handler
+weak_handler PendSV_Handler
+weak_handler SysTick_Handler
+weak_handler Default_Handler

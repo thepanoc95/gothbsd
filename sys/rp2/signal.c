@@ -4,8 +4,12 @@
 #include <sys/proc.h>
 #include <sys/signal.h>
 
-/* Machine-dependent signal delivery; stubbed for now. */
-void sendsig(void (*catcher)(), int sig, int mask, int code)
+/*
+ * Machine-dependent signal delivery.  There is no user-mode signal
+ * trampoline on this port yet, so delivery is a no-op.
+ */
+void
+sendsig(sig_t p, int sig, long mask)
 {
-    (void)catcher; (void)sig; (void)mask; (void)code;
+    (void)p; (void)sig; (void)mask;
 }
