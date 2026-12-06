@@ -15,6 +15,7 @@ options         "EXEC_AOUT"
 options         "EXEC_ELF"
 options         "EXEC_SCRIPT"
 options         "UCB_METER"
+options         "gothbsd"                  # select the GothBSD syscall names
 options         "NPROC=10"
 options         "NBUF=10"
 options         "NFILE=24"

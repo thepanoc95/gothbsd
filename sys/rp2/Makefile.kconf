@@ -5,7 +5,8 @@ include ../../../clang-config.mk
 
 AS              = $(LLVMBIN)clang -target arm-none-eabi -mcpu=cortex-m0plus -mthumb ${DEBUG}
 CC              = $(LLVMBIN)clang -target arm-none-eabi -mcpu=cortex-m0plus -mthumb \
-                  ${DEBUG} -nostdinc -fno-builtin -Werror -Wall
+                  ${DEBUG} -nostdinc -fno-builtin -fno-sanitize=all -fno-exceptions \
+                  -fno-unwind-tables -fno-asynchronous-unwind-tables -Werror -Wall
 CPP             = $(LLVMBIN)clang-cpp
 LD              = $(LLD) -m armelf
 LDFLAGS         = -nostdlib -T ../${LDSCRIPT}

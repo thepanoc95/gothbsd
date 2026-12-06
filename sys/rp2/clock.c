@@ -33,9 +33,12 @@ clkstart(void)
  * SysTick exception.  Hardware has already stacked the caller-saved
  * registers, so a plain AAPCS function is sufficient here.
  */
+unsigned systicks;
+
 void
 SysTick_Handler(void)
 {
+    systicks++;
     hardclock(0, 0);
 
 #ifdef UARTUSB_ENABLED

@@ -57,6 +57,11 @@ struct map  swapmap[1] = {
 
 int waittime = -1;
 
+/* Bootstrap init program image; empty until the ARM userland exists. */
+const char icode[] = { 0 };
+const char icodeend[] = { 0 };
+const char initflags[] = { 0 };
+
 int cpu_pins;
 
 static int

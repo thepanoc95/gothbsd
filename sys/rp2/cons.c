@@ -17,6 +17,8 @@
 #define CONSOLE_USB 1
 #endif
 
+struct tty cnttys[1];
+
 static int cons_inited;
 
 static void

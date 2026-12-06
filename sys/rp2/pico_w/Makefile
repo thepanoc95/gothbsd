@@ -2,6 +2,7 @@ PARAM = -DPICO_W
 PARAM += -DUART_ENABLED
 PARAM += -DSD_ENABLED
 PARAM += -DGPIO_ENABLED
+PARAM += -Dgothbsd
 PARAM += -DCONS_MINOR=0
 PARAM += -DCONS_MAJOR=UART_MAJOR
 PARAM += -DBUS_DIV=1
@@ -15,7 +16,8 @@ include ../../../clang-config.mk
 
 AS              = $(LLVMBIN)clang -target arm-none-eabi -mcpu=cortex-m0plus -mthumb ${DEBUG}
 CC              = $(LLVMBIN)clang -target arm-none-eabi -mcpu=cortex-m0plus -mthumb \
-                  ${DEBUG} -nostdinc -fno-builtin -Werror -Wall
+                  ${DEBUG} -nostdinc -fno-builtin -fno-sanitize=all -fno-exceptions \
+                  -fno-unwind-tables -fno-asynchronous-unwind-tables -Werror -Wall
 CPP             = $(LLVMBIN)clang-cpp
 LD              = $(LLD) -m armelf
 LDFLAGS         = -nostdlib -T ../${LDSCRIPT}
@@ -43,7 +45,7 @@ OBJS = exec_aout.o exec_conf.o exec_elf.o exec_script.o exec_subr.o \
 	ufs_bmap.o ufs_dsort.o ufs_fio.o ufs_inode.o ufs_mount.o \
 	ufs_namei.o ufs_subr.o ufs_syscalls.o ufs_syscalls2.o \
 	vfs_vnops.o vm_sched.o vm_swap.o vm_swp.o clock.o cons.o devsw.o \
-	exception.o machdep.o mem.o signal.o sysctl.o uart.o
+	exception.o libkern.o machdep.o mem.o setjmp.o signal.o sysctl.o uart.o
 
 CFILES = $S/kernel/exec_aout.c $S/kernel/exec_conf.c $S/kernel/exec_elf.c \
 	$S/kernel/exec_script.c $S/kernel/exec_subr.c \
@@ -66,23 +68,26 @@ CFILES = $S/kernel/exec_aout.c $S/kernel/exec_conf.c $S/kernel/exec_elf.c \
 	$S/kernel/ufs_syscalls.c $S/kernel/ufs_syscalls2.c \
 	$S/kernel/vfs_vnops.c $S/kernel/vm_sched.c $S/kernel/vm_swap.c \
 	$S/kernel/vm_swp.c $S/rp2/clock.c $S/rp2/cons.c \
-	$S/rp2/devsw.c $S/rp2/exception.c $S/rp2/machdep.c \
-	$S/rp2/mem.c $S/rp2/signal.c $S/rp2/sysctl.c \
+	$S/rp2/devsw.c $S/rp2/exception.c $S/rp2/libkern.c \
+	$S/rp2/machdep.c \
+	$S/rp2/mem.c $S/rp2/setjmp.S $S/rp2/signal.c $S/rp2/sysctl.c \
 	$S/rp2/uart.c \
 	swapunix.c
 
-# USB CDC console (TinyUSB device stack).  Enabled automatically when a
-# TinyUSB tree is present at sys/rp2/tinyusb; see sys/rp2/README.usb.
+# USB CDC console (TinyUSB device stack).  Enabled automatically when the
+# TinyUSB submodule is checked out and its device library is built; see
+# sys/rp2/README.usb.
 TINYUSB     ?= ../tinyusb/src
-TINYUSB_LIB ?=
-ifneq ($(wildcard $(TINYUSB)/tusb.h),)
+TINYUSB_LIB ?= ../tinyusb/libtinyusb.a
+UARTUSB_LIB  =
+ifneq ($(and $(wildcard $(TINYUSB)/tusb.h),$(wildcard $(TINYUSB_LIB))),)
 PARAM   += -DUARTUSB_ENABLED -I$(TINYUSB) -I..
 OBJS    += usb_uart.o
 CFILES  += $S/rp2/usb_uart.c
-TINYUSB_LIB ?= ../tinyusb/libtinyusb.a
+UARTUSB_LIB = $(TINYUSB_LIB)
 endif
 
-SYSTEM_OBJ      = startup.o ${OBJS} ioconf.o $(TINYUSB_LIB)
+SYSTEM_OBJ      = startup.o ${OBJS} ioconf.o $(UARTUSB_LIB)
 SYSTEM_DEP      = Makefile ioconf.c | machine sys .deps
 SYSTEM_LD_HEAD  = sh ../newvers.sh > vers.c; ${CC} $(CFLAGS) -c vers.c; rm -f $@
 SYSTEM_LD       = -@echo ${LD} ${LDFLAGS} '$${SYSTEM_OBJ}' vers.o -o $@; \
@@ -243,10 +248,14 @@ devsw.o: $S/rp2/devsw.c ${SYSTEM_DEP}
 	${COMPILE_C}
 exception.o: $S/rp2/exception.c ${SYSTEM_DEP}
 	${COMPILE_C}
+libkern.o: $S/rp2/libkern.c ${SYSTEM_DEP}
+	${COMPILE_C}
 machdep.o: $S/rp2/machdep.c ${SYSTEM_DEP}
 	${COMPILE_C}
 mem.o: $S/rp2/mem.c ${SYSTEM_DEP}
 	${COMPILE_C}
+setjmp.o: $S/rp2/setjmp.S ${SYSTEM_DEP}
+	${COMPILE_S}
 signal.o: $S/rp2/signal.c ${SYSTEM_DEP}
 	${COMPILE_C}
 sysctl.o: $S/rp2/sysctl.c ${SYSTEM_DEP}

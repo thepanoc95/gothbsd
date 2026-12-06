@@ -283,6 +283,9 @@ pipe()
 #ifdef __mips__
     /* Move a secondary return value to register $v1. */
     u.u_frame [FRAME_R3] = u.u_rval;
+#elif defined(__arm__)
+    /* ARM returns the secondary value in r1 (see FRAME_* in machine/io.h). */
+    u.u_frame [FRAME_R2] = u.u_rval;
 #else
 #error "pipe return value for unknown architecture"
 #endif

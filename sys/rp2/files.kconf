@@ -59,8 +59,10 @@ rp2/clock.c                     standard
 rp2/cons.c                      standard
 rp2/devsw.c                     standard
 rp2/exception.c                 standard
+rp2/libkern.c                   standard
 rp2/machdep.c                   standard
 rp2/mem.c                       standard
+rp2/setjmp.S                    standard
 rp2/signal.c                    standard
 rp2/sysctl.c                    standard
 rp2/uart.c                      optional uart

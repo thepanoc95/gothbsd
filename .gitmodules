@@ -1,0 +1,3 @@
+[submodule "sys/rp2/tinyusb"]
+	path = sys/rp2/tinyusb
+	url = https://github.com/hathach/tinyusb

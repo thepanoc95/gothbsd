@@ -2,8 +2,11 @@ USB CDC console (TinyUSB)
 =========================
 
 sys/rp2/usb_uart.c drives the RP2040 USB device as a CDC-ACM serial
-port using TinyUSB (https://github.com/hathach/tinyusb).  TinyUSB is not
-vendored in this tree.
+port using TinyUSB (https://github.com/hathach/tinyusb).  TinyUSB is a
+git submodule at sys/rp2/tinyusb (pinned to the 0.17.0 tag, whose
+no-argument tusb_init() is what usb_uart.c expects); fetch it with:
+
+    git submodule update --init sys/rp2/tinyusb
 
 Layout expected by sys/rp2/pico_w/Makefile:
 
@@ -21,8 +24,10 @@ same clang toolchain used for the kernel, with:
 and archive the result as libtinyusb.a.  Include the CDC class driver
 and the RP2040 DCD.
 
-When sys/rp2/tinyusb/src/tusb.h exists, the board Makefile automatically
-adds -DUARTUSB_ENABLED, compiles usb_uart.c and links libtinyusb.a.
+When both sys/rp2/tinyusb/src/tusb.h and sys/rp2/tinyusb/libtinyusb.a
+exist, the board Makefile automatically adds -DUARTUSB_ENABLED, compiles
+usb_uart.c and links libtinyusb.a.  With the submodule checked out but no
+library built, the kernel still builds as a UART0-only kernel.
 
 To make USB the system console, edit sys/rp2/pico_w/Config:
 

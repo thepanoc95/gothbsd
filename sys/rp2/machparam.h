@@ -51,7 +51,7 @@
 #define FLASH_SIZE              (2*1024*1024)
 #define DATA_SIZE               (264*1024)
 
-#define KERNEL_FLASH_SIZE       (192*1024)
+#define KERNEL_FLASH_SIZE       (1024*1024)
 
 #define KERNEL_FLASH_START      0x10000000
 #define USER_FLASH_START        (KERNEL_FLASH_START + KERNEL_FLASH_SIZE)

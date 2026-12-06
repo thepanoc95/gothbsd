@@ -1,0 +1,11 @@
+.compileversion
+.deps/
+.oldversion
+machine
+sys
+unix.bin
+unix.map
+vers.c
+ioconf.c
+swapunix.c
+boot.bin
