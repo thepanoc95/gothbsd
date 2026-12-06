@@ -13,16 +13,23 @@ Layout expected by sys/rp2/pico_w/Makefile:
     sys/rp2/tinyusb/src/tusb.h        (TinyUSB sources)
     sys/rp2/tinyusb/libtinyusb.a      (prebuilt device-only library)
 
-Build the library for the RP2040 device stack, for example with
-TinyUSB's own CMake build or by compiling the device sources with the
-same clang toolchain used for the kernel, with:
+Build the library with mk-tinyusb.sh, which compiles the device stack,
+the CDC class driver and the RP2040 DCD and archives the result:
 
-    -target arm-none-eabi -mcpu=cortex-m0plus -mthumb
-    -DCFG_TUSB_MCU=OPT_MCU_RP2040 -DCFG_TUD_ENABLED=1
-    -I sys/rp2
+    PICO_SDK_PATH=~/pico-sdk ./mk-tinyusb.sh
 
-and archive the result as libtinyusb.a.  Include the CDC class driver
-and the RP2040 DCD.
+TinyUSB's RP2040 port is written against the pico-sdk register headers,
+so a pico-sdk checkout is needed for the headers (nothing from the SDK
+libraries is linked).  Override CC/AR for a cross build, e.g.
+
+    CC="clang -target arm-none-eabi -mcpu=cortex-m0plus -mthumb" \
+    AR=llvm-ar PICO_SDK_PATH=~/pico-sdk ./mk-tinyusb.sh
+
+sys/rp2/tinyusb_compat holds the few libc headers the pico-sdk and
+TinyUSB include that the freestanding kernel build does not have, and
+sys/rp2/pico_compat.c supplies the SDK runtime entry points the DCD
+calls (irq_set_enabled, irq_add_shared_handler, rp2040_chip_version,
+hard_assertion_failure).
 
 When both sys/rp2/tinyusb/src/tusb.h and sys/rp2/tinyusb/libtinyusb.a
 exist, the board Makefile automatically adds -DUARTUSB_ENABLED, compiles
@@ -39,3 +46,95 @@ USB code is unused.
 
 The TinyUSB device task is polled from the SysTick handler, so USB
 enumeration and receive processing happen once per clock tick.
+
+Boot arguments
+--------------
+
+Holding a key on the console during the first second of the boot opens a
+one line prompt:
+
+    GothBSD/ARM (RP2040) booting...
+    boot-args (enter keeps ""):
+
+Both Linux and XNU style command lines are accepted; anything the port
+does not understand is kept and ignored.  The words that change
+behaviour are:
+
+    -v              verbose
+    -s, single      single user (RB_SINGLE)
+    -r, ro          mount the root read-only (RB_RDONLY)
+    -a, askname     ask for the root device (RB_ASKNAME)
+    -d, debug       autoconfiguration debug (RB_AUTODEBUG)
+    -x, safe        skip the fsck (RB_NOFSCK)
+    root=...        recorded, still overridden by the Config root device
+    init=...        recorded; /sbin/init is what this port runs
+    console=...     recorded; the console is fixed at build time
+    debug=0x144     XNU debug flags, kept for later use
+
+Quoting a command line that the shell would split is the operator's job:
+the prompt reads until the newline.
+
+Fallback monitor
+----------------
+
+With no root filesystem, or with a root filesystem that has no
+/sbin/init, the kernel prints
+
+    No root filesystem found; entering fallback monitor.
+
+and drops to a kernel resident monitor instead of panicking:
+
+    gothbsd> help
+    help              this list
+    uname             system and architecture
+    args [words ...]  show or set boot-args
+    mem [addr [len]]  dump flash/SRAM
+    regs              CPU and fault status
+    load [size]       receive a flat program over the console
+    run [args ...]    call the loaded program
+    boot              retry the root mount and continue
+    reset             reset the board
+
+mem prints sixteen bytes per line with the ASCII rendering, the way a
+ROM monitor does.  It refuses addresses outside flash, SRAM and the
+peripheral window rather than taking a bus fault.  boot retries the
+mount, and if it succeeds the monitor returns to the normal boot
+sequence, which then checks again for /sbin/init.
+
+Uploading a program
+-------------------
+
+The monitor receives flat (no header, no relocation) ARM Thumb code for
+this port into a 32 KB buffer and calls it with the kernel stack:
+
+    gothbsd> load 4096
+    receiving 4096 bytes, send the image now
+    ....
+    loaded 4096 bytes at 0x2000abcd, sum 0x1f4a2
+    gothbsd> run arg1 arg2
+    running 4096 bytes at 0x2000abcd
+    ...
+    program returned 0
+
+From a host, with the USB console as /dev/ttyACM0:
+
+    stty -F /dev/ttyACM0 raw 115200
+    printf 'load %d\n' "$(stat -c%s prog.bin)" > /dev/ttyACM0
+    cat prog.bin > /dev/ttyACM0
+
+The checksum is the 32-bit sum of the image bytes.  run passes its own
+arguments to the program as argv[1..], with argv[0] being the first
+argument after the command; the program returns its exit status in r0.
+The uploaded code runs with kernel privileges: this is a bring-up
+monitor, not a sandbox.
+
+Hard faults
+-----------
+
+HardFault_Handler (sys/rp2/startup.S) no longer spins silently.  It
+passes EXC_RETURN and the stacked frame to hardfault_report()
+(sys/rp2/fault.c), which prints the frame (MSP or PSP), the stacked
+R0-R3/R12/LR/PC/xPSR, the offset of the faulting PC from the start of
+the kernel, and CFSR, HFSR, MMFAR, BFAR and DFSR with the CFSR bits
+decoded, then parks the CPU.  The output goes through cnputc() so it
+works even when the fault was taken inside printf().

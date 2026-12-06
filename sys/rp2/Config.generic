@@ -22,6 +22,7 @@ options         "EXEC_ELF"                  # Run ELF binaries
 options         "EXEC_SCRIPT"               # Run shell scripts
 options         "UCB_METER"                 # Collect kernel statistics
 options         "gothbsd"                   # Select the GothBSD syscall names
+options         "MONITOR_ENABLED"           # Fallback monitor when there is no root fs
 options         "NPROC=10"                  # Number of processes, default 25
 options         "NBUF=10"                   # Number of i/o buffers, default 10
 options         "NFILE=24"                  # Number of files, default 24

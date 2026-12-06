@@ -16,6 +16,7 @@ options         "EXEC_ELF"
 options         "EXEC_SCRIPT"
 options         "UCB_METER"
 options         "gothbsd"                  # select the GothBSD syscall names
+options         "MONITOR_ENABLED"          # fallback monitor without a root fs
 options         "NPROC=10"
 options         "NBUF=10"
 options         "NFILE=24"

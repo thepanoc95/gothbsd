@@ -125,6 +125,52 @@ usb_drain(void)
 }
 
 /* ------------------------------------------------------------------ */
+/* TinyUSB CDC callbacks                                               */
+/* ------------------------------------------------------------------ */
+
+void
+tud_cdc_rx_cb(uint8_t itf)
+{
+    (void) itf;
+    usb_drain();
+}
+
+void
+tud_cdc_rx_wanted_cb(uint8_t itf, char wanted_char)
+{
+    (void) itf;
+    (void) wanted_char;
+}
+
+void
+tud_cdc_tx_complete_cb(uint8_t itf)
+{
+    (void) itf;
+}
+
+void
+tud_cdc_line_state_cb(uint8_t itf, bool dtr, bool rts)
+{
+    (void) itf;
+    (void) dtr;
+    (void) rts;
+}
+
+void
+tud_cdc_line_coding_cb(uint8_t itf, cdc_line_coding_t const *p_line_coding)
+{
+    (void) itf;
+    (void) p_line_coding;
+}
+
+void
+tud_cdc_send_break_cb(uint8_t itf, uint16_t duration_ms)
+{
+    (void) itf;
+    (void) duration_ms;
+}
+
+/* ------------------------------------------------------------------ */
 /* Console interface                                                   */
 /* ------------------------------------------------------------------ */
 void

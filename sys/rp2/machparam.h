@@ -46,6 +46,13 @@
 #define btod(x)         (((x) + DEV_BSIZE-1) >> DEV_BSHIFT)
 
 /*
+ * Machine name reported by the system.  Ports name themselves
+ * <arch>/GothBSD: ARM/GothBSD here, PIC32/GothBSD on the MIPS boards,
+ * and GothBSD86 for the x86 port.
+ */
+#define MACHINE_NAME            "ARM/GothBSD"
+
+/*
  * RP2040 memory map: 2 MB flash (XIP), 264 KB SRAM.
  */
 #define FLASH_SIZE              (2*1024*1024)

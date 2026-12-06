@@ -27,7 +27,7 @@ awk ' {
     date = $4;
     host = $5;
     cv = $6;
-    printf "const char version[] = \"2.11 BSD Unix for ARM Cortex-M0+, revision G%s build %d:\\n", version, cv;
+    printf "const char version[] = \"GothBSD 2.11 for ARM/GothBSD (RP2040), revision G%s build %d:\\n", version, cv;
     printf "     Compiled %s by %s@%s:\\n", date, user, host;
     printf "     %s\\n\";\n", dir;
 }'

@@ -3,6 +3,7 @@ PARAM += -DUART_ENABLED
 PARAM += -DSD_ENABLED
 PARAM += -DGPIO_ENABLED
 PARAM += -Dgothbsd
+PARAM += -DMONITOR_ENABLED
 PARAM += -DCONS_MINOR=0
 PARAM += -DCONS_MAJOR=UART_MAJOR
 PARAM += -DBUS_DIV=1
@@ -10,7 +11,7 @@ PARAM += -DBUS_KHZ=125000
 PARAM += -DCPU_KHZ=125000
 LDSCRIPT = "pico_w/bootloader.ld"
 #
-# Makefile for RetroBSD, arm (Cortex-M0+) target
+# Makefile for GothBSD, arm (Cortex-M0+) target
 #
 include ../../../clang-config.mk
 
@@ -45,7 +46,8 @@ OBJS = exec_aout.o exec_conf.o exec_elf.o exec_script.o exec_subr.o \
 	ufs_bmap.o ufs_dsort.o ufs_fio.o ufs_inode.o ufs_mount.o \
 	ufs_namei.o ufs_subr.o ufs_syscalls.o ufs_syscalls2.o \
 	vfs_vnops.o vm_sched.o vm_swap.o vm_swp.o clock.o cons.o devsw.o \
-	exception.o libkern.o machdep.o mem.o setjmp.o signal.o sysctl.o uart.o
+	bootargs.o exception.o fault.o libkern.o machdep.o mem.o monitor.o \
+	pico_compat.o setjmp.o signal.o sysctl.o uart.o
 
 CFILES = $S/kernel/exec_aout.c $S/kernel/exec_conf.c $S/kernel/exec_elf.c \
 	$S/kernel/exec_script.c $S/kernel/exec_subr.c \
@@ -70,8 +72,9 @@ CFILES = $S/kernel/exec_aout.c $S/kernel/exec_conf.c $S/kernel/exec_elf.c \
 	$S/kernel/vm_swp.c $S/rp2/clock.c $S/rp2/cons.c \
 	$S/rp2/devsw.c $S/rp2/exception.c $S/rp2/libkern.c \
 	$S/rp2/machdep.c \
-	$S/rp2/mem.c $S/rp2/setjmp.S $S/rp2/signal.c $S/rp2/sysctl.c \
-	$S/rp2/uart.c \
+	$S/rp2/bootargs.c $S/rp2/fault.c $S/rp2/mem.c \
+	$S/rp2/monitor.c $S/rp2/pico_compat.c $S/rp2/setjmp.S \
+	$S/rp2/signal.c $S/rp2/sysctl.c $S/rp2/uart.c \
 	swapunix.c
 
 # USB CDC console (TinyUSB device stack).  Enabled automatically when the
@@ -81,13 +84,14 @@ TINYUSB     ?= ../tinyusb/src
 TINYUSB_LIB ?= ../tinyusb/libtinyusb.a
 UARTUSB_LIB  =
 ifneq ($(and $(wildcard $(TINYUSB)/tusb.h),$(wildcard $(TINYUSB_LIB))),)
-PARAM   += -DUARTUSB_ENABLED -I$(TINYUSB) -I..
+PARAM   += -DUARTUSB_ENABLED -I$(TINYUSB) -I.. -I../tinyusb_compat
+PARAM   += -DCFG_TUSB_CONFIG_FILE='"$(abspath ../tinyusb_config.h)"'
 OBJS    += usb_uart.o
 CFILES  += $S/rp2/usb_uart.c
 UARTUSB_LIB = $(TINYUSB_LIB)
 endif
 
-SYSTEM_OBJ      = startup.o ${OBJS} ioconf.o $(UARTUSB_LIB)
+SYSTEM_OBJ      = boot2.o startup.o ${OBJS} ioconf.o $(UARTUSB_LIB)
 SYSTEM_DEP      = Makefile ioconf.c | machine sys .deps
 SYSTEM_LD_HEAD  = sh ../newvers.sh > vers.c; ${CC} $(CFLAGS) -c vers.c; rm -f $@
 SYSTEM_LD       = -@echo ${LD} ${LDFLAGS} '$${SYSTEM_OBJ}' vers.o -o $@; \
@@ -137,6 +141,8 @@ sys:
 	mkdir .deps
 
 startup.o: ../startup.S ${SYSTEM_DEP}
+	${COMPILE_S}
+boot2.o: ../boot2.S ${SYSTEM_DEP}
 	${COMPILE_S}
 
 ioconf.o: ioconf.c  ${SYSTEM_DEP}
@@ -240,6 +246,8 @@ vm_swap.o: $S/kernel/vm_swap.c ${SYSTEM_DEP}
 	${COMPILE_C}
 vm_swp.o: $S/kernel/vm_swp.c ${SYSTEM_DEP}
 	${COMPILE_C}
+bootargs.o: $S/rp2/bootargs.c ${SYSTEM_DEP}
+	${COMPILE_C}
 clock.o: $S/rp2/clock.c ${SYSTEM_DEP}
 	${COMPILE_C}
 cons.o: $S/rp2/cons.c ${SYSTEM_DEP}
@@ -248,11 +256,17 @@ devsw.o: $S/rp2/devsw.c ${SYSTEM_DEP}
 	${COMPILE_C}
 exception.o: $S/rp2/exception.c ${SYSTEM_DEP}
 	${COMPILE_C}
+fault.o: $S/rp2/fault.c ${SYSTEM_DEP}
+	${COMPILE_C}
 libkern.o: $S/rp2/libkern.c ${SYSTEM_DEP}
 	${COMPILE_C}
 machdep.o: $S/rp2/machdep.c ${SYSTEM_DEP}
 	${COMPILE_C}
 mem.o: $S/rp2/mem.c ${SYSTEM_DEP}
+	${COMPILE_C}
+monitor.o: $S/rp2/monitor.c ${SYSTEM_DEP}
+	${COMPILE_C}
+pico_compat.o: $S/rp2/pico_compat.c ${SYSTEM_DEP}
 	${COMPILE_C}
 setjmp.o: $S/rp2/setjmp.S ${SYSTEM_DEP}
 	${COMPILE_S}

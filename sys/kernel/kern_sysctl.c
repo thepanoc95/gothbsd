@@ -269,7 +269,7 @@ hw_sysctl(int *name, u_int namelen, void *oldp, size_t *oldlenp, void *newp, siz
 
     switch (name[0]) {
     case HW_MACHINE:
-        return (sysctl_rdstring(oldp, oldlenp, newp, "pic32"));
+        return (sysctl_rdstring(oldp, oldlenp, newp, MACHINE_NAME));
     case HW_MODEL:
         return (sysctl_rdstring(oldp, oldlenp, newp, "mips"));
     case HW_NCPU:

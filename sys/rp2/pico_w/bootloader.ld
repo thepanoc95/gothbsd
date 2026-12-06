@@ -21,6 +21,13 @@ u_end = ORIGIN(uarea) + LENGTH(uarea);
 
 SECTIONS
 {
+    /* 256-byte boot2 block the RP2040 boot ROM jumps to. */
+    .boot2 :
+    {
+        KEEP(*(.boot2))
+        . = ORIGIN(FLASH) + 256;
+    } > FLASH
+
     .text :
     {
         KEEP(*(.isr_vector))

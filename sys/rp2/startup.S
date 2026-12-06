@@ -41,7 +41,11 @@ g_pfnVectors:
     .word PendSV_Handler             /* PendSV handler                */
     .word SysTick_Handler            /* SysTick handler               */
     /* External interrupts (RP2040 has 26 IRQs, pad to 32). */
-    .rept 32
+    .rept 5                          /* IRQ 0-4 */
+    .word Default_Handler
+    .endr
+    .word USBCTRL_IRQ_Handler        /* IRQ 5: USB controller          */
+    .rept 26                         /* IRQ 6-31 */
     .word Default_Handler
     .endr
 .size g_pfnVectors, .-g_pfnVectors
@@ -91,6 +95,33 @@ hang:
 /* ------------------------------------------------------------------ */
 /* Default exception handlers (weak, overridable)                      */
 /* ------------------------------------------------------------------ */
+/*
+ * Hard fault: report the stacked frame and the fault status registers
+ * instead of spinning silently.  lr holds EXC_RETURN on entry; bit 2
+ * selects the stack that holds the exception frame.
+ */
+.extern hardfault_report
+
+.section .text.HardFault_Handler, "ax", %progbits
+.thumb_func
+.globl HardFault_Handler
+.type HardFault_Handler, %function
+HardFault_Handler:
+    mov     r0, lr
+    movs    r1, #4
+    tst     r0, r1
+    beq     1f
+    mrs     r1, psp
+    b       2f
+1:
+    mrs     r1, msp
+2:
+    ldr     r2, =hardfault_report
+    blx     r2
+3:
+    b       3b
+.size HardFault_Handler, .-HardFault_Handler
+
 .macro weak_handler name
 .thumb_func
 .weak \name
@@ -100,7 +131,6 @@ hang:
 .endm
 
 weak_handler NMI_Handler
-weak_handler HardFault_Handler
 weak_handler SVC_Handler
 weak_handler PendSV_Handler
 weak_handler SysTick_Handler

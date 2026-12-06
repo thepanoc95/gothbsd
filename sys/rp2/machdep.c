@@ -21,6 +21,7 @@
 #include <sys/tty.h>
 #include <machine/uart.h>
 #include <machine/usb_uart.h>
+#include <machine/bootargs.h>
 
 int     hz = HZ;
 int     usechz = (1000000L + HZ - 1) / HZ;
@@ -85,12 +86,20 @@ startup()
 #elif CONS_MAJOR == UARTUSB_MAJOR
     usb_uart_init();
 #endif
-    printf("RetroBSD/ARM (RP2040) booting...\n");
+    /*
+     * Pick up a boot command line before anything else is printed:
+     * holding a key on the console for a moment opens the prompt.
+     */
+    bootargs_init();
+
+    printf("GothBSD/ARM (RP2040) booting...\n");
+    if (bootargs[0] != '\0')
+        printf("boot-args: %s\n", bootargs);
 
     /* RP2040 SRAM size in bytes. */
     physmem = DATA_SIZE;
 
-    boothowto = 0;
+    boothowto = bootargs_boothowto();
 }
 
 static void cpuidentify()

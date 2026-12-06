@@ -22,6 +22,9 @@
 #include <sys/namei.h>
 #include <sys/stat.h>
 #include <sys/kconfig.h>
+#ifdef MONITOR_ENABLED
+#include <machine/monitor.h>
+#endif
 
 u_int   swapstart, nswap;   /* start and size of swap space */
 size_t  physmem;            /* total amount of physical memory */
@@ -154,7 +157,25 @@ main()
 
     /* Mount a root filesystem. */
     s = spl0();
-    fs = mountfs (rootdev, (boothowto & RB_RDONLY) ? MNT_RDONLY : 0, 0);
+    fs = NULL;
+    /*
+     * mountfs() calls into the block device switch, so only attempt the
+     * mount when the configured root device actually has a driver.
+     */
+    if (nblkdev > 0 && major(rootdev) < nblkdev &&
+        bdevsw[major(rootdev)].d_open != NULL)
+        fs = mountfs (rootdev, (boothowto & RB_RDONLY) ? MNT_RDONLY : 0, 0);
+#ifdef MONITOR_ENABLED
+    /*
+     * Without a root filesystem there is nothing to exec; hand over to the
+     * machine dependent monitor, which returns only once a root mount has
+     * succeeded.
+     */
+    if (! fs) {
+        printf ("No root filesystem found; entering fallback monitor.\n");
+        fs = fallback_monitor (NULL);
+    }
+#endif
     if (! fs)
         panic ("No root filesystem found!");
     mount[0].m_inodp = (struct inode*) 1;   /* XXX */
@@ -164,11 +185,22 @@ main()
 
     /* Find a swap file. */
     swapstart = 1;
-    (*bdevsw[major(swapdev)].d_open)(swapdev, FREAD|FWRITE, S_IFBLK);
-    nswap = (*bdevsw[major(swapdev)].d_psize)(swapdev);
-    if (nswap <= 0)
+    nswap = 0;
+    if (nblkdev > 0 && major(swapdev) < nblkdev &&
+        bdevsw[major(swapdev)].d_open != NULL &&
+        bdevsw[major(swapdev)].d_psize != NULL) {
+        (*bdevsw[major(swapdev)].d_open)(swapdev, FREAD|FWRITE, S_IFBLK);
+        nswap = (*bdevsw[major(swapdev)].d_psize)(swapdev);
+    }
+    if (nswap <= 0) {
+#ifdef MONITOR_ENABLED
+        printf ("no swap device (major %d); continuing without swap\n",
+                major(swapdev));
+#else
         panic ("zero swap size");   /* don't want to panic, but what ? */
-    mfree (swapmap, nswap, swapstart);
+#endif
+    } else
+        mfree (swapmap, nswap, swapstart);
 
     printf ("phys mem  = %u kbytes\n", physmem / 1024);
     printf ("user mem  = %u kbytes\n", MAXMEM / 1024);
@@ -186,6 +218,27 @@ main()
     u.u_cdir = iget (rootdev, &mount[0].m_filsys, (ino_t) ROOTINO);
     iunlock (u.u_cdir);
     u.u_rdir = NULL;
+
+#ifdef MONITOR_ENABLED
+    /*
+     * A root filesystem that has no /sbin/init cannot be booted: the
+     * bootstrap init image is empty on this port.  Check before creating
+     * the init process and drop into the fallback monitor instead.
+     */
+    {
+        struct nameidata nd;
+        struct inode *ip;
+
+        bzero (&nd, sizeof nd);
+        NDINIT (&nd, LOOKUP, FOLLOW, "/sbin/init");
+        ip = namei (&nd);
+        if (ip == NULL) {
+            printf ("/sbin/init not found; entering fallback monitor.\n");
+            fs = fallback_monitor (fs);
+        } else
+            iput (ip);
+    }
+#endif
 
     /*
      * Make init process.

@@ -58,6 +58,18 @@ cnputc(char c)
 #endif
 }
 
+/* Non-blocking: nonzero when a character is waiting on the console. */
+int
+cnischar(void)
+{
+    cons_init();
+#ifdef CONSOLE_USB
+    return usb_uart_rcv();
+#else
+    return uartrcv(0);
+#endif
+}
+
 int
 cngetc(void)
 {

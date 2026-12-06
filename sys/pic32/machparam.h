@@ -17,6 +17,13 @@
 #define ENDIAN          LITTLE          /* byte order on pic32 */
 
 /*
+ * Machine name reported by the system.  Ports name themselves
+ * <arch>/GothBSD: PIC32/GothBSD here, ARM/GothBSD on the RP2040 port,
+ * and GothBSD86 for the x86 port.
+ */
+#define MACHINE_NAME            "PIC32/GothBSD"
+
+/*
  * The time for a process to be blocked before being very swappable.
  * This is a number of seconds which the system takes as being a non-trivial
  * amount of real time.  You probably shouldn't change this;

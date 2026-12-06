@@ -1,5 +1,5 @@
 #
-# Makefile for RetroBSD, arm (Cortex-M0+) target
+# Makefile for GothBSD, arm (Cortex-M0+) target
 #
 include ../../../clang-config.mk
 

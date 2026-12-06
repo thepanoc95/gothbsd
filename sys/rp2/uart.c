@@ -52,12 +52,12 @@ uartinit(int unit)
 
     UARTLCR_H = (3 << 5) | (1 << 4);    /* 8 bits, FIFOs enabled */
 
-    /* Enable UART, TX and RX. */
+    /*
+     * Enable UART, TX and RX.  Received bytes are deliberately left in
+     * place: characters typed while the kernel was starting up are boot
+     * arguments, not stale data to be discarded.
+     */
     UARTCR = (1 << 0) | (1 << 8) | (1 << 9);
-
-    /* Drain stale receive data. */
-    while (!(UARTFR & UARTFR_RXFE))
-        (void)UARTDR;
 }
 
 void
